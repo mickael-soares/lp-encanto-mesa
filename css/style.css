@@ -183,7 +183,16 @@
 
 /* Estados inteligentes do Widget Flutuante */
 .wa-mascot-widget {
+  right: 0 !important;
   transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wa-mascot-widget > a {
+  align-items: flex-end;
+}
+
+.wa-mascot-widget > a > div:last-child {
+  margin-right: 12px;
 }
 
 .wa-mascot-widget.is-hidden,
@@ -198,6 +207,7 @@
   max-height: 120px;
   padding-top: 5px;
   overflow: hidden;
+  margin-right: -1px;
 }
 
 .wa-mascot-widget.is-compact .wa-mascot-figure {
