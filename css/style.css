@@ -133,6 +133,16 @@
   animation-delay: var(--del, 0s);
 }
 
+.hero-balloon-1 { left: 5%; --dur: 13s; --del: -2s; --balloon-opacity: 0.32; }
+.hero-balloon-2 { left: 22%; --dur: 15s; --del: -7s; --balloon-opacity: 0.28; }
+.hero-balloon-3 { left: 47%; --dur: 12s; --del: -4s; --balloon-opacity: 0.26; }
+.hero-balloon-4 { left: 72%; --dur: 14s; --del: -9s; --balloon-opacity: 0.30; }
+.hero-balloon-5 { left: 89%; --dur: 11.5s; --del: -5.5s; --balloon-opacity: 0.30; }
+
+.is-filtered-out {
+  display: none !important;
+}
+
 .mascot-bob {
   animation: mascotBob 4.2s ease-in-out infinite;
 }

@@ -3,62 +3,77 @@
  * Desenvolvido por: Mickael Soares
  */
 
-// 1. Filtro Interativo do Catálogo de Temas
-function filterGallery(category, button) {
-  const cards = document.querySelectorAll('.theme-card');
-  const buttons = document.querySelectorAll('.filter-btn');
+document.addEventListener('DOMContentLoaded', () => {
+  // 1. Filtro Interativo do Catálogo de Temas
+  const filterButtons = document.querySelectorAll('.filter-btn[data-filter]');
+  const themeCards = document.querySelectorAll('.theme-card');
 
-  buttons.forEach((btn) => {
-    btn.classList.remove('bg-pink-600', 'text-white');
-    btn.classList.add('bg-pink-50', 'text-pink-700');
+  const filterGallery = (category, activeBtn) => {
+    filterButtons.forEach((btn) => {
+      btn.classList.remove('bg-pink-600', 'text-white');
+      btn.classList.add('bg-pink-50', 'text-pink-700');
+    });
+
+    if (activeBtn) {
+      activeBtn.classList.remove('bg-pink-50', 'text-pink-700');
+      activeBtn.classList.add('bg-pink-600', 'text-white');
+    }
+
+    themeCards.forEach((card) => {
+      const show = category === 'all' || card.classList.contains(category);
+      card.classList.toggle('is-filtered-out', !show);
+    });
+  };
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filterGallery(btn.dataset.filter || 'all', btn);
+    });
   });
 
-  if (button) {
-    button.classList.remove('bg-pink-50', 'text-pink-700');
-    button.classList.add('bg-pink-600', 'text-white');
-  }
+  // 2. Lightbox Modal para Ampliação de Fotos
+  const modal = document.getElementById('lightboxModal');
+  const modalContent = document.getElementById('lightboxContent');
+  const modalImg = document.getElementById('lightboxImg');
+  const modalTitle = document.getElementById('lightboxTitle');
+  const modalBtn = document.getElementById('lightboxBtn');
+  const modalCloseBtn = document.getElementById('lightboxCloseBtn');
 
-  cards.forEach((card) => {
-    if (category === 'all' || card.classList.contains(category)) {
-      card.style.display = 'flex';
-    } else {
-      card.style.display = 'none';
+  const openLightbox = (src, title) => {
+    if (!modal || !modalImg || !modalTitle || !modalBtn) return;
+    if (!/^images\/[a-zA-Z0-9._-]+$/.test(src)) return;
+    modalImg.src = src;
+    modalTitle.textContent = title;
+    modalBtn.href = `https://wa.me/5565996872050?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20disponibilidade%20para%20o%20tema%20${encodeURIComponent(title)}.`;
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    document.getElementById('waMascotWidget')?.classList.add('is-modal-open');
+  };
+
+  const closeLightbox = () => {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+    document.getElementById('waMascotWidget')?.classList.remove('is-modal-open');
+  };
+
+  document.querySelectorAll('[data-lightbox-src]').forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      openLightbox(trigger.dataset.lightboxSrc || '', trigger.dataset.lightboxTitle || '');
+    });
+  });
+
+  modal?.addEventListener('click', closeLightbox);
+  modalContent?.addEventListener('click', (e) => e.stopPropagation());
+  modalCloseBtn?.addEventListener('click', closeLightbox);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+      closeLightbox();
     }
   });
-}
 
-// 2. Lightbox Modal para Ampliação de Fotos
-const modal = document.getElementById('lightboxModal');
-const modalImg = document.getElementById('lightboxImg');
-const modalTitle = document.getElementById('lightboxTitle');
-const modalBtn = document.getElementById('lightboxBtn');
-
-function openLightbox(src, title) {
-  if (!modal || !modalImg || !modalTitle || !modalBtn) return;
-  modalImg.src = src;
-  modalTitle.textContent = title;
-  modalBtn.href = `https://wa.me/5565996872050?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20disponibilidade%20para%20o%20tema%20${encodeURIComponent(title)}.`;
-  modal.classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-  document.getElementById('waMascotWidget')?.classList.add('is-modal-open');
-}
-
-function closeLightbox() {
-  if (!modal) return;
-  modal.classList.add('hidden');
-  document.body.style.overflow = '';
-  document.getElementById('waMascotWidget')?.classList.remove('is-modal-open');
-}
-
-// Fechar com tecla ESC
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
-    closeLightbox();
-  }
-});
-
-// 3. Animações de Entrada (Fade-up) com IntersectionObserver
-document.addEventListener('DOMContentLoaded', () => {
+  // 3. Animações de Entrada (Fade-up) com IntersectionObserver
   const animatedElements = document.querySelectorAll('section, .theme-card');
   animatedElements.forEach((el) => el.classList.add('fade-up'));
 
@@ -91,7 +106,6 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => waBubble.classList.add('is-dismissed'), 9000);
     }
 
-    // Compacta a mascote em seções de visualização de fotos/feedbacks para não atrapalhar
     const compactTargets = document.querySelectorAll('#temas, #feedbacks');
     const compactVisible = new Set();
     if (compactTargets.length) {
@@ -108,7 +122,6 @@ document.addEventListener('DOMContentLoaded', () => {
       compactTargets.forEach((el) => compactObserver.observe(el));
     }
 
-    // Oculta o widget quando o CTA Final ou Rodapé já estão visíveis
     const hideTargets = document.querySelectorAll('#cta-final, footer');
     const hideVisible = new Set();
     if (hideTargets.length) {
