@@ -143,6 +143,31 @@
   display: none !important;
 }
 
+/* Página Legal (Política de Privacidade) */
+.legal-card {
+  padding: 2rem;
+}
+@media (min-width: 640px) {
+  .legal-card {
+    padding: 2.75rem 3rem;
+  }
+}
+.legal-header {
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
+}
+.legal-section + .legal-section {
+  margin-top: 1.65rem;
+}
+.legal-section h2 {
+  font-size: 1.05rem;
+  line-height: 1.4;
+  margin-bottom: 0.45rem;
+}
+.legal-section p + p {
+  margin-top: 0.65rem;
+}
+
 .mascot-bob {
   animation: mascotBob 4.2s ease-in-out infinite;
 }
