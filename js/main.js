@@ -258,8 +258,18 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => waBubble.classList.add('is-dismissed'), 9000);
     }
 
+    const mobileMq = window.matchMedia('(max-width: 767px)');
     const compactTargets = document.querySelectorAll('#temas, #feedbacks');
     const compactVisible = new Set();
+    const hideTargets = document.querySelectorAll('#cta-final, footer');
+    const hideVisible = new Set();
+
+    const syncWidgetVisibility = () => {
+      const isMobile = mobileMq.matches;
+      waWidget.classList.toggle('is-compact', isMobile && compactVisible.size > 0);
+      waWidget.classList.toggle('is-hidden', isMobile && hideVisible.size > 0);
+    };
+
     if (compactTargets.length) {
       const compactObserver = new IntersectionObserver(
         (entries) => {
@@ -267,15 +277,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (entry.isIntersecting) compactVisible.add(entry.target);
             else compactVisible.delete(entry.target);
           });
-          waWidget.classList.toggle('is-compact', compactVisible.size > 0);
+          syncWidgetVisibility();
         },
         { threshold: 0.18 }
       );
       compactTargets.forEach((el) => compactObserver.observe(el));
     }
 
-    const hideTargets = document.querySelectorAll('#cta-final, footer');
-    const hideVisible = new Set();
     if (hideTargets.length) {
       const hideObserver = new IntersectionObserver(
         (entries) => {
@@ -283,11 +291,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (entry.isIntersecting) hideVisible.add(entry.target);
             else hideVisible.delete(entry.target);
           });
-          waWidget.classList.toggle('is-hidden', hideVisible.size > 0);
+          syncWidgetVisibility();
         },
         { threshold: 0.15 }
       );
       hideTargets.forEach((el) => hideObserver.observe(el));
     }
+
+    mobileMq.addEventListener('change', syncWidgetVisibility);
   }
 });
