@@ -720,3 +720,129 @@ body.clay-theme {
     animation: none !important;
   }
 }
+
+
+/* =============================================================
+   Scrollytelling & Carrossel 3D (Temas em Destaque)
+   ============================================================= */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3.5px;
+  background: linear-gradient(90deg, #FF5A8A, #FFD166, #10B981);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: 70;
+  pointer-events: none;
+}
+
+.encanto-carousel3d-stage {
+  position: relative;
+  perspective: 1100px;
+  overflow: hidden;
+  padding: 2rem 0 2.5rem;
+}
+
+.encanto-carousel3d-track {
+  position: relative;
+  width: 100%;
+  height: 445px;
+  transform-style: preserve-3d;
+}
+
+@media (min-width: 640px) {
+  .encanto-carousel3d-track {
+    height: 465px;
+  }
+}
+
+.encanto-carousel3d-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(82vw, 318px);
+  height: auto !important;
+  min-width: 0 !important;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition: box-shadow 0.4s ease, border-color 0.4s ease, filter 0.4s ease;
+}
+
+.encanto-carousel3d-card.is-active {
+  border-color: rgba(219, 39, 119, 0.55);
+  box-shadow: 0 30px 60px -16px rgba(219, 39, 119, 0.3), 0 0 0 2px rgba(255, 90, 138, 0.25);
+  filter: saturate(1.06);
+}
+
+.encanto-carousel3d-card:not(.is-active) {
+  cursor: pointer;
+  filter: brightness(0.93) saturate(0.85);
+}
+
+.encanto-carousel3d-card:not(.is-active) a,
+.encanto-carousel3d-card:not(.is-active) [data-lightbox-src] {
+  pointer-events: none;
+}
+
+.encanto-carousel3d-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.encanto-carousel3d-nav {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  border: 1px solid #fbcfe8;
+  background: #ffffff;
+  color: #db2777;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -6px rgba(219, 39, 119, 0.2);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.encanto-carousel3d-nav:hover {
+  background: #db2777;
+  color: #ffffff;
+  border-color: #db2777;
+  transform: translateY(-1px);
+}
+
+.encanto-carousel3d-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.encanto-carousel3d-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: #fbcfe8;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.encanto-carousel3d-dot.is-active {
+  width: 1.75rem;
+  background: #db2777;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .encanto-carousel3d-card,
+  .encanto-carousel3d-nav,
+  .encanto-carousel3d-dot {
+    transition: none !important;
+  }
+}

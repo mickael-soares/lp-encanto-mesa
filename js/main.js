@@ -92,9 +92,95 @@ document.addEventListener('DOMContentLoaded', () => {
     card.addEventListener('click', () => card.classList.toggle('is-active'));
   });
 
-  // 3. Filtro Interativo do Catálogo de Temas
+  // 3. Carrossel 3D + Filtro Interativo do Catálogo de Temas
+  const hasGsap = typeof window.gsap !== 'undefined';
+  const carouselStage = document.getElementById('temas-carousel-3d');
   const filterButtons = document.querySelectorAll('.filter-btn[data-filter]');
-  const themeCards = document.querySelectorAll('.theme-card');
+  const themeCards = Array.from(document.querySelectorAll('.theme-card'));
+  let visibleCards = [...themeCards];
+  let activeIdx = 0;
+
+  const prevBtn = carouselStage?.querySelector('[data-carousel-prev]');
+  const nextBtn = carouselStage?.querySelector('[data-carousel-next]');
+  const dotsWrap = carouselStage?.querySelector('[data-carousel-dots]');
+
+  const getCircularOffset = (index, active, total) => {
+    if (total <= 1) return 0;
+    let diff = index - active;
+    if (diff > total / 2) diff -= total;
+    if (diff < -total / 2) diff += total;
+    return diff;
+  };
+
+  const renderDots = () => {
+    if (!dotsWrap) return;
+    dotsWrap.innerHTML = '';
+    visibleCards.forEach((_, idx) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'encanto-carousel3d-dot' + (idx === activeIdx ? ' is-active' : '');
+      dot.setAttribute('aria-label', `Ver tema ${idx + 1}`);
+      dot.setAttribute('aria-selected', String(idx === activeIdx));
+      dot.addEventListener('click', () => goTo(idx));
+      dotsWrap.appendChild(dot);
+    });
+  };
+
+  const updateCarousel = (instant = false) => {
+    const total = visibleCards.length;
+    const isCompact = window.innerWidth < 640;
+    const spreadX = isCompact ? Math.min(window.innerWidth * 0.56, 205) : Math.min(window.innerWidth * 0.25, 290);
+    const duration = instant || prefersReducedMotion ? 0 : 0.7;
+
+    visibleCards.forEach((card, idx) => {
+      const offset = getCircularOffset(idx, activeIdx, total);
+      const abs = Math.abs(offset);
+      const isActive = offset === 0;
+      card.classList.toggle('is-active', isActive);
+
+      const targetX = offset * spreadX;
+      const targetRotateY = prefersReducedMotion ? 0 : offset * -30;
+      const targetScale = isActive ? 1.04 : abs === 1 ? 0.83 : 0.68;
+      const targetOpacity = isActive ? 1 : abs === 1 ? (isCompact ? 0.35 : 0.78) : abs === 2 && !isCompact ? 0.42 : 0;
+      const targetZ = isActive ? 30 : -165 * abs;
+
+      if (hasGsap) {
+        gsap.to(card, {
+          xPercent: -50,
+          x: targetX,
+          z: targetZ,
+          rotateY: targetRotateY,
+          scale: targetScale,
+          opacity: targetOpacity,
+          zIndex: 30 - abs * 8,
+          duration,
+          ease: 'power3.out',
+          overwrite: 'auto'
+        });
+      } else {
+        card.style.transform = `translate3d(calc(-50% + ${targetX}px), 0, ${targetZ}px) rotateY(${targetRotateY}deg) scale(${targetScale})`;
+        card.style.opacity = String(targetOpacity);
+        card.style.zIndex = String(30 - abs * 8);
+      }
+    });
+
+    if (dotsWrap) {
+      Array.from(dotsWrap.children).forEach((dot, idx) => {
+        dot.classList.toggle('is-active', idx === activeIdx);
+        dot.setAttribute('aria-selected', String(idx === activeIdx));
+      });
+    }
+
+    const hideNav = total <= 1;
+    prevBtn?.classList.toggle('is-filtered-out', hideNav);
+    nextBtn?.classList.toggle('is-filtered-out', hideNav);
+  };
+
+  const goTo = (idx) => {
+    if (!visibleCards.length) return;
+    activeIdx = (idx + visibleCards.length) % visibleCards.length;
+    updateCarousel(false);
+  };
 
   const filterGallery = (category, activeBtn) => {
     filterButtons.forEach((btn) => {
@@ -107,10 +193,16 @@ document.addEventListener('DOMContentLoaded', () => {
       activeBtn.classList.add('btn-push-pink');
     }
 
+    visibleCards = [];
     themeCards.forEach((card) => {
       const show = category === 'all' || card.classList.contains(category);
       card.classList.toggle('is-filtered-out', !show);
+      if (show) visibleCards.push(card);
     });
+
+    activeIdx = 0;
+    renderDots();
+    updateCarousel(false);
   };
 
   filterButtons.forEach((btn) => {
@@ -119,27 +211,34 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 4. Efeito 3D Tilt + Reflexo de Brilho nos Cards de Temas (Desktop Hover Only)
-  if (supportsHover && !prefersReducedMotion) {
-    themeCards.forEach((card) => {
-      const glare = card.querySelector('.theme-glare');
-      card.addEventListener('mousemove', (e) => {
-        const rect = card.getBoundingClientRect();
-        const px = (e.clientX - rect.left) / rect.width;
-        const py = (e.clientY - rect.top) / rect.height;
-        const rx = (0.5 - py) * 7;
-        const ry = (px - 0.5) * 7;
-        card.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale3d(1.01,1.01,1.01)`;
-        if (glare) {
-          glare.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
-          glare.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
-        }
-      });
-
-      card.addEventListener('mouseleave', () => {
-        card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)';
-      });
+  themeCards.forEach((card) => {
+    card.addEventListener('click', (e) => {
+      const idx = visibleCards.indexOf(card);
+      if (idx !== -1 && idx !== activeIdx) {
+        e.preventDefault();
+        e.stopPropagation();
+        goTo(idx);
+      }
     });
+  });
+
+  prevBtn?.addEventListener('click', () => goTo(activeIdx - 1));
+  nextBtn?.addEventListener('click', () => goTo(activeIdx + 1));
+
+  if (carouselStage) {
+    let touchStartX = 0;
+    carouselStage.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    carouselStage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 40) {
+        goTo(dx < 0 ? activeIdx + 1 : activeIdx - 1);
+      }
+    }, { passive: true });
+    window.addEventListener('resize', () => updateCarousel(true));
+    renderDots();
+    updateCarousel(true);
   }
 
   // 5. Parallax GPU 60fps nos Elementos Flutuantes do Hero
@@ -225,23 +324,194 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 7. Animações de Entrada (Fade-up) com IntersectionObserver
-  const animatedElements = document.querySelectorAll('section, .clay-card');
-  animatedElements.forEach((el) => el.classList.add('fade-up'));
+  // 7. Scrollytelling Cinematográfico com GSAP + ScrollTrigger (respeitando prefers-reduced-motion)
+  if (hasGsap && !prefersReducedMotion) {
+    if (typeof window.ScrollTrigger !== 'undefined') {
+      gsap.registerPlugin(ScrollTrigger);
+    }
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          observer.unobserve(entry.target);
+    // Barra de progresso no topo
+    const progressBar = document.createElement('div');
+    progressBar.className = 'scroll-progress-bar';
+    progressBar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(progressBar);
+
+    if (typeof window.ScrollTrigger !== 'undefined') {
+      gsap.to(progressBar, {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: document.documentElement,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.2
         }
       });
-    },
-    { threshold: 0.08 }
-  );
+    }
 
-  animatedElements.forEach((el) => observer.observe(el));
+    // Entrada cinematográfica no Hero
+    const heroItems = document.querySelectorAll('[data-hero-stagger]');
+    const heroMedia = document.querySelector('[data-hero-media]');
+    const heroPhoto = heroMedia?.querySelector('img');
+    const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+
+    if (heroItems.length) {
+      heroTl.from(heroItems, {
+        y: 42,
+        opacity: 0,
+        duration: 0.9,
+        stagger: 0.1,
+        clearProps: 'transform,opacity'
+      });
+    }
+
+    if (heroMedia) {
+      heroTl.from(heroMedia, {
+        clipPath: 'inset(12% 8% 12% 8% round 28px)',
+        scale: 0.9,
+        rotation: -2,
+        opacity: 0,
+        duration: 1.05,
+        clearProps: 'clipPath,opacity'
+      }, 0.12);
+    }
+
+    if (heroPhoto) {
+      heroTl.from(heroPhoto, { scale: 1.18, duration: 1.2, ease: 'power3.out' }, 0.12);
+    }
+
+    // Parallax multicamadas no Hero vinculado ao scroll nativo
+    if (hero && typeof window.ScrollTrigger !== 'undefined') {
+      const heroTextCol = hero.querySelector('.grid > div:first-child');
+      if (heroTextCol) {
+        gsap.to(heroTextCol, {
+          y: -50,
+          opacity: 0.35,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: hero,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.7
+          }
+        });
+      }
+      if (heroMedia) {
+        gsap.to(heroMedia, {
+          yPercent: -14,
+          scale: 1.05,
+          rotation: 1.5,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: hero,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.7
+          }
+        });
+      }
+      if (heroPhoto) {
+        gsap.to(heroPhoto, {
+          scale: 1.14,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: hero,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.7
+          }
+        });
+      }
+    }
+
+    // Reveals marcantes em blocos e títulos
+    document.querySelectorAll('[data-reveal]').forEach((el) => {
+      gsap.from(el, {
+        y: 48,
+        scale: 0.96,
+        opacity: 0,
+        duration: 0.9,
+        ease: 'power4.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 86%',
+          once: true
+        }
+      });
+    });
+
+    // Reveals 3D escalonados (diferenciais, feedbacks, etc.)
+    document.querySelectorAll('[data-reveal-stagger]').forEach((group) => {
+      const items = Array.from(group.children);
+      if (!items.length) return;
+      gsap.from(items, {
+        y: 60,
+        rotationX: 12,
+        scale: 0.92,
+        opacity: 0,
+        transformPerspective: 900,
+        duration: 0.85,
+        stagger: 0.11,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: group,
+          start: 'top 85%',
+          once: true
+        }
+      });
+    });
+
+    // Itens do Kit ("O que Acompanha") deslizando da esquerda em cascata
+    const kitItems = document.querySelectorAll('#o-que-vem .kit-item-card');
+    if (kitItems.length) {
+      gsap.from(kitItems, {
+        x: -36,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.1,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: kitItems[0].parentElement,
+          start: 'top 85%',
+          once: true
+        }
+      });
+    }
+
+    // Carrossel 3D abre em leque ao entrar na tela + autoplay suave
+    if (carouselStage && typeof window.ScrollTrigger !== 'undefined') {
+      let autoplayTimer = null;
+      const stopAutoplay = () => {
+        if (autoplayTimer) {
+          clearInterval(autoplayTimer);
+          autoplayTimer = null;
+        }
+      };
+      const startAutoplay = () => {
+        if (autoplayTimer || visibleCards.length <= 1) return;
+        autoplayTimer = setInterval(() => goTo(activeIdx + 1), 4600);
+      };
+
+      carouselStage.addEventListener('mouseenter', stopAutoplay);
+      carouselStage.addEventListener('mouseleave', startAutoplay);
+      carouselStage.addEventListener('click', stopAutoplay);
+      carouselStage.addEventListener('touchstart', stopAutoplay, { passive: true });
+
+      gsap.set(visibleCards, { xPercent: -50, x: 0, z: -130, rotateY: 0, scale: 0.84, opacity: 0 });
+      ScrollTrigger.create({
+        trigger: carouselStage,
+        start: 'top 82%',
+        once: true,
+        onEnter: () => {
+          updateCarousel(false);
+          startAutoplay();
+        }
+      });
+    }
+  }
 
   // 8. Widget Flutuante Inteligente (Mascote WhatsApp)
   const waWidget = document.getElementById('waMascotWidget');
