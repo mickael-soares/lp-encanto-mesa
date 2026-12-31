@@ -126,7 +126,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
+  const carouselTrack = carouselStage?.querySelector('.encanto-carousel3d-track');
+
+  const syncTrackHeight = () => {
+    if (!carouselTrack || !visibleCards.length) return;
+    let maxHeight = 0;
+    visibleCards.forEach((card) => {
+      const h = card.offsetHeight;
+      if (h > maxHeight) maxHeight = h;
+    });
+    if (maxHeight > 0) {
+      // Reserva espaço extra para o scale(1.04) e sombra inferior do card ativo
+      carouselTrack.style.height = `${Math.ceil(maxHeight * 1.05 + 16)}px`;
+    }
+  };
+
   const updateCarousel = (instant = false) => {
+    syncTrackHeight();
     const total = visibleCards.length;
     const isCompact = window.innerWidth < 640;
     const spreadX = isCompact ? Math.min(window.innerWidth * 0.56, 205) : Math.min(window.innerWidth * 0.25, 290);

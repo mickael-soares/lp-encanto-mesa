@@ -748,13 +748,13 @@ body.clay-theme {
 .encanto-carousel3d-track {
   position: relative;
   width: 100%;
-  height: 445px;
+  min-height: 490px;
   transform-style: preserve-3d;
 }
 
 @media (min-width: 640px) {
   .encanto-carousel3d-track {
-    height: 465px;
+    min-height: 510px;
   }
 }
 
@@ -788,11 +788,13 @@ body.clay-theme {
 }
 
 .encanto-carousel3d-controls {
+  position: relative;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  margin-top: 0.75rem;
+  margin-top: 1.25rem;
 }
 
 .encanto-carousel3d-nav {
